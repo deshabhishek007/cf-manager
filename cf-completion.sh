@@ -38,66 +38,87 @@ if [ -n "$ZSH_VERSION" ]; then
     fi
 
     _cf_zsh() {
-        local -a commands domains options
-        commands=('list:List all domains with NS status' 'info:Show detailed domain information' 'sub:Create/update one subdomain A record (never creates a zone)')
-        options=('--no-proxy:Disable Cloudflare proxy' '--ttl=:Set TTL in seconds' '--dry-run:Show changes without applying (sub)')
+        local line state
 
-        local curcontext="$curcontext" state line
-        typeset -A opt_args
+        # Define tag order to prevent file completion
+        zstyle ':completion:*:*:cf:*' tag-order '!files'
 
-        _arguments -C \
-            '1: :->command' \
-            '2: :->arg' \
-            '*: :->options'
+        _arguments -C -S \
+            '1: :->first' \
+            '2: :->second' \
+            '*:: :->rest'
 
         case $state in
-            command)
-                # First argument: commands or domain names
-                local -a all_options
-                all_options=($commands)
+            first)
+                local -a commands domains all_completions
+                commands=(
+                    'list:List all domains with NS status'
+                    'info:Show detailed domain information'
+                    'sub:Create/update one subdomain A record (never creates a zone)'
+                )
 
-                # Add domains
+                # Get domains
                 local domain_list
                 domain_list=$(_cf_get_domains)
                 if [ -n "$domain_list" ]; then
                     while IFS= read -r domain; do
-                        all_options+=("$domain:Update domain DNS")
+                        [ -n "$domain" ] && domains+=("$domain:Update domain DNS")
                     done <<< "$domain_list"
                 fi
 
-                _describe -t commands 'cf commands' all_options
+                all_completions=($commands $domains)
+                _describe -V 'commands and domains' all_completions
                 ;;
-            arg)
+
+            second)
                 case $words[2] in
                     info)
-                        # After 'info', complete with domain names
-                        local -a domain_options
+                        local -a domains
                         local domain_list
                         domain_list=$(_cf_get_domains)
                         if [ -n "$domain_list" ]; then
                             while IFS= read -r domain; do
-                                domain_options+=("$domain")
+                                [ -n "$domain" ] && domains+=("$domain")
                             done <<< "$domain_list"
                         fi
-                        _describe -t domains 'domains' domain_options
+                        _describe -V 'domains' domains
                         ;;
                     list)
-                        # No completion after list
+                        _message 'no more arguments'
+                        ;;
+                    sub)
+                        _message 'subdomain (e.g. api.example.com)'
                         ;;
                     *)
-                        # After domain name, expect IP address (no completion)
+                        _message 'IP address'
                         ;;
                 esac
                 ;;
-            options)
-                # Third argument onwards: options (info and list take none)
-                if [ "$words[2]" != "info" ] && [ "$words[2]" != "list" ]; then
-                    _describe -t options 'options' options
+
+            rest)
+                # $line holds the positional args: for `sub`, the third one is the IP.
+                if [[ $line[1] == "sub" && ${#line} -eq 3 ]]; then
+                    _message 'IP address'
+                elif [[ $line[1] != "info" && $line[1] != "list" ]]; then
+                    local -a options
+                    options=(
+                        '--no-proxy:Disable Cloudflare proxy'
+                        '--ttl=:Set TTL in seconds'
+                    )
+                    [[ $line[1] == "sub" ]] && options+=('--dry-run:Show what would change without changing it')
+                    _describe -V 'options' options
+                else
+                    _message 'no more arguments'
                 fi
                 ;;
         esac
     }
 
+    # Disable file completion for cf command
+    zstyle ':completion:*:*:cf:*' file-patterns ''
+    zstyle ':completion:*:*:cf:*' tag-order '!files !all-files'
+
+    # Register completion
     compdef _cf_zsh cf
 
 # Bash completion
