@@ -298,10 +298,16 @@ if ($command === 'info') {
     output("DNS RECORDS (All Types)", 'warning');
     echo str_repeat('-', 80) . "\n";
 
-    $dnsResult = cfApi("/zones/{$zone['id']}/dns_records?per_page=100");
+    $records = [];
+    $page = 1;
+    do {
+        $dnsResult = cfApi("/zones/{$zone['id']}/dns_records?per_page=100&page=$page");
+        $batch = !empty($dnsResult['success']) ? $dnsResult['result'] : [];
+        $records = array_merge($records, $batch);
+        $page++;
+    } while (count($batch) === 100);
 
-    if ($dnsResult['success'] && !empty($dnsResult['result'])) {
-        $records = $dnsResult['result'];
+    if (!empty($records)) {
 
         // Group by type
         $grouped = [];
@@ -458,6 +464,13 @@ if (!$domain || !$ip) {
     exit(1);
 }
 
+// Validate domain
+$domain = strtolower(trim($domain));
+if (!preg_match('/^(?=.{1,253}$)([a-z0-9_]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/', $domain)) {
+    output("Invalid domain: $domain", 'error');
+    exit(1);
+}
+
 // Validate IP
 if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
     output("Invalid IPv4 address: $ip", 'error');
@@ -474,6 +487,11 @@ foreach ($argv as $arg) {
     }
 }
 
+if ($ttl !== 1 && ($ttl < 60 || $ttl > 86400)) {
+    output("TTL must be 1 (Auto) or between 60 and 86400 seconds", 'error');
+    exit(1);
+}
+
 output("\n" . str_repeat('=', 60), 'info');
 output("Cloudflare DNS Manager CLI", 'success');
 output(str_repeat('=', 60), 'info');
@@ -487,7 +505,15 @@ output(str_repeat('=', 60) . "\n", 'info');
 $zone = findZoneByDomain($domain);
 
 if (!$zone) {
-    output("Zone not found. Creating new zone...", 'warning');
+    output("Zone not found: $domain", 'warning');
+    // Guard against typos: ask before creating a zone when run interactively.
+    if (stream_isatty(STDIN)) {
+        echo "Create a new zone for $domain? [y/N] ";
+        if (strtolower(trim(fgets(STDIN) ?: '')) !== 'y') {
+            output("Aborted. Nothing changed.", 'warning');
+            exit(1);
+        }
+    }
     $zone = createZone($domain);
 
     if (!$zone) {
