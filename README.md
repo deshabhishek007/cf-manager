@@ -357,15 +357,25 @@ cf sub api.example.com 192.168.1.1 --no-proxy        # DNS only
 cf sub gcp.nagpur.pro 103.174.102.137 --dry-run      # preview only
 ```
 
-> ⚠️ Don't pass a subdomain to the plain update command (`cf gcp.nagpur.pro <ip>`): when no zone matches the name it **creates a new zone** called `gcp.nagpur.pro`. Use `cf sub` for subdomains.
+> ⚠️ Don't pass a subdomain to the plain update command (`cf gcp.nagpur.pro <ip>`): when no zone matches the name it offers to **create a new zone** called `gcp.nagpur.pro` (and creates it without asking when run from a script). Use `cf sub` for subdomains.
 
 ### Update Command
 
 The DNS update command will:
-1. Check if the domain exists in your Cloudflare account
-2. If not found, create a new zone (domain) in your account
-3. Update or create A records for both `@` (root) and `www` subdomains
-4. Display the nameservers you need to configure at your domain registrar
+1. Validate the domain, IPv4 address and TTL, and stop before any API call if one is invalid
+2. Check if the domain exists in your Cloudflare account
+3. If not found, ask before creating a new zone (domain) in your account
+4. Update or create A records for both `@` (root) and `www` subdomains
+5. Display the nameservers you need to configure at your domain registrar
+
+**Zone creation prompt.** When no zone matches the domain, the command asks first, so a typo doesn't add a zone to your account:
+
+```
+⚠ Zone not found: exmaple.com
+Create a new zone for exmaple.com? [y/N]
+```
+
+Only `y` continues; anything else exits with "Aborted. Nothing changed." The prompt appears only in an interactive terminal. When the command runs from a script, pipe or cron job it creates the zone without asking.
 
 ### Examples
 
@@ -402,7 +412,7 @@ php cli.php example.com 192.168.1.1 --no-proxy --ttl=3600
 ### CLI Options
 
 - `--no-proxy` - Disable Cloudflare proxy (default: enabled/proxied)
-- `--ttl=<seconds>` - Set TTL in seconds (default: 1 for Auto)
+- `--ttl=<seconds>` - Set TTL in seconds: 1 for Auto (default), or 60 to 86400. Other values are rejected.
 - `--dry-run` - (`sub` only) Show what would change without changing it
 
 ### CLI Command Reference
@@ -411,19 +421,20 @@ php cli.php example.com 192.168.1.1 --no-proxy --ttl=3600
 |---------|-------------|---------|
 | `cf list` | List all domains with status | Shows nameserver status |
 | `cf info <domain>` | Show detailed domain info | DNS records, NS, SSL |
-| `cf <domain> <ip>` | Update @ and www records | Creates zone if needed |
+| `cf <domain> <ip>` | Update @ and www records | Asks before creating a zone |
 | `cf <domain> <ip> --no-proxy` | Update without proxy | Direct DNS only |
 | `cf <domain> <ip> --ttl=3600` | Update with custom TTL | TTL in seconds |
 | `cf sub <subdomain> <ip>` | Create/update one subdomain A record | Never creates a zone |
 | `cf sub <subdomain> <ip> --dry-run` | Preview a subdomain change | No changes made |
 
 **What the update command does:**
-1. Searches for domain in your Cloudflare account
-2. If not found, creates new zone (requires Zone.Edit permission)
-3. Updates or creates `@` (root) A record
-4. Updates or creates `www` A record
-5. Shows nameservers if zone was newly created
-6. Default: Proxied enabled (orange cloud), TTL Auto
+1. Validates the domain, IPv4 address and TTL
+2. Searches for domain in your Cloudflare account
+3. If not found, asks before creating a new zone (requires Zone.Edit permission); scripts skip the prompt
+4. Updates or creates `@` (root) A record
+5. Updates or creates `www` A record
+6. Shows nameservers if zone was newly created
+7. Default: Proxied enabled (orange cloud), TTL Auto
 
 ### Output
 
@@ -722,7 +733,7 @@ Alias:      ~/.zshrc or ~/.bashrc
 **Add new domain to Cloudflare:**
 ```bash
 cf newdomain.com 192.168.1.1
-# Creates zone + @ and www records
+# Asks to confirm, then creates zone + @ and www records
 # Shows nameservers to configure
 ```
 
