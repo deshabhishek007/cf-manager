@@ -111,19 +111,20 @@ The easiest way is to use the included Oh My Zsh plugin:
    plugins=(git ... cf-manager)
    ```
 
-2. Copy the plugin to Oh My Zsh custom plugins:
+2. Create the plugin in Oh My Zsh custom plugins. It defines the `cf` command and sources `cf-completion.sh` from this repo, so completions update whenever you pull:
    ```bash
    mkdir -p ~/.oh-my-zsh/custom/plugins/cf-manager
-   cp ~/sites/cf-manager/cf-completion.sh \
-      ~/.oh-my-zsh/custom/plugins/cf-manager/cf-manager.plugin.zsh
+   cat > ~/.oh-my-zsh/custom/plugins/cf-manager/cf-manager.plugin.zsh <<'EOF'
+   # Function instead of alias to prevent completion conflicts with php
+   cf() {
+       php ~/sites/cf-manager/cli.php "$@"
+   }
+
+   source ~/sites/cf-manager/cf-completion.sh
+   EOF
    ```
 
-   Or create a symlink:
-   ```bash
-   mkdir -p ~/.oh-my-zsh/custom/plugins/cf-manager
-   ln -s ~/sites/cf-manager/cf-completion.sh \
-      ~/.oh-my-zsh/custom/plugins/cf-manager/cf-manager.plugin.zsh
-   ```
+   The plugin holds no completion logic of its own, so don't copy `cf-completion.sh` into it. If you already have an `alias cf=...` in `~/.zshrc`, remove it: zsh won't define a `cf` function while an alias of the same name exists.
 
 3. Reload your shell:
    ```bash
