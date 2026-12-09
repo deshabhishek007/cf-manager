@@ -133,6 +133,7 @@ The easiest way is to use the included Oh My Zsh plugin:
 
 **For bash or non-Oh My Zsh users:**
 ```bash
+echo "alias cf='php ~/sites/cf-manager/cli.php'" >> ~/.bashrc
 echo "source ~/sites/cf-manager/cf-completion.sh" >> ~/.bashrc
 source ~/.bashrc
 ```
@@ -226,29 +227,6 @@ That's it! No dependencies to install, no composer, no npm.
 ## CLI Usage
 
 The application includes a command-line interface for quick domain and DNS management.
-
-### Setting Up Shell Alias (Recommended)
-
-For easier access, add an alias to your shell configuration:
-
-**For zsh (macOS default):**
-```bash
-echo "alias cf='php ~/sites/cf-manager/cli.php'" >> ~/.zshrc
-source ~/.zshrc
-```
-
-**For bash:**
-```bash
-echo "alias cf='php ~/sites/cf-manager/cli.php'" >> ~/.bashrc
-source ~/.bashrc
-```
-
-After setting up the alias, you can use the shorter `cf` command:
-```bash
-cf list
-cf info example.com
-cf example.com 192.168.1.1
-```
 
 ### Commands
 
