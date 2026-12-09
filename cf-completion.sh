@@ -90,8 +90,10 @@ if [ -n "$ZSH_VERSION" ]; then
                 esac
                 ;;
             options)
-                # Third argument onwards: options
-                _describe -t options 'options' options
+                # Third argument onwards: options (info and list take none)
+                if [ "$words[2]" != "info" ] && [ "$words[2]" != "list" ]; then
+                    _describe -t options 'options' options
+                fi
                 ;;
         esac
     }
@@ -127,7 +129,7 @@ else
         fi
 
         # If we're on the third argument (after domain and IP), suggest options
-        if [ $COMP_CWORD -eq 3 ]; then
+        if [ $COMP_CWORD -eq 3 ] && [ "${COMP_WORDS[1]}" != "info" ] && [ "${COMP_WORDS[1]}" != "list" ]; then
             COMPREPLY=( $(compgen -W "--no-proxy --ttl= --dry-run" -- ${cur}) )
             return 0
         fi

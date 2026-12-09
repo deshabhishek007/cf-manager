@@ -114,8 +114,8 @@ The easiest way is to use the included Oh My Zsh plugin:
 2. Copy the plugin to Oh My Zsh custom plugins:
    ```bash
    mkdir -p ~/.oh-my-zsh/custom/plugins/cf-manager
-   cp ~/.oh-my-zsh/custom/plugins/cf-manager/cf-manager.plugin.zsh \
-      ~/sites/cf-manager/cf-completion.sh
+   cp ~/sites/cf-manager/cf-completion.sh \
+      ~/.oh-my-zsh/custom/plugins/cf-manager/cf-manager.plugin.zsh
    ```
 
    Or create a symlink:
@@ -138,7 +138,7 @@ source ~/.bashrc
 
 **Tab Completion Features:**
 After setup, you can use Tab to autocomplete:
-- `cf <Tab>` - Shows all commands (list, info) and domain names
+- `cf <Tab>` - Shows all commands (list, info, sub) and domain names
 - `cf info exam<Tab>` - Completes to `cf info example.com`
 - `cf site<Tab>` - Shows domains starting with "site"
 - Domain list is cached for 5 minutes for faster completion
